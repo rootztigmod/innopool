@@ -23,3 +23,5 @@ slave/.env
 # Operator notes and runtime snapshots
 logs/
 .cursor/
+tools/_*.sql
+*:Zone.Identifier

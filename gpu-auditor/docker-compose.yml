@@ -1,0 +1,74 @@
+# InnoPool GPU audit worker — runs on a box with an NVIDIA GPU, polls the pool
+# over HTTPS, re-scores sampled GPU-challenge leaves with tig-verifier.
+#
+#   cp .env.example .env   # fill AUDIT_WORKER_NAME / AUDIT_WORKER_TOKEN
+#   docker compose up -d --build
+#   docker compose logs -f gpu_auditor
+#
+# Nothing listens; the worker only makes outbound requests to POOL_API_URL.
+# TIG_VERSION must match what the pool's slaves run (0.0.8). A different
+# runtime generates different instances and every honest leaf would look wrong.
+
+services:
+  gpu_auditor:
+    build:
+      context: ..
+      dockerfile: gpu-auditor/Dockerfile
+    container_name: innopool_gpu_auditor
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    environment:
+      - POOL_API_URL=${POOL_API_URL:-https://pool.example.com/api}
+      - AUDIT_WORKER_NAME=${AUDIT_WORKER_NAME}
+      - AUDIT_WORKER_TOKEN=${AUDIT_WORKER_TOKEN}
+      - AUDIT_CHALLENGES=${AUDIT_CHALLENGES:-vector_search,hypergraph}
+      - AUDIT_POLL_INTERVAL_S=${AUDIT_POLL_INTERVAL_S:-10}
+      - AUDIT_CLAIM_LIMIT=${AUDIT_CLAIM_LIMIT:-4}
+      - AUDIT_PARALLEL=${AUDIT_PARALLEL:-2}
+      - AUDIT_VERIFIER_TIMEOUT_S=${AUDIT_VERIFIER_TIMEOUT_S:-600}
+      - GPU_DEVICE=${GPU_DEVICE:-}
+      - VERBOSE=${VERBOSE:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${AUDIT_DATA_DIR:-./data}/audit:/app/audit
+      - ${AUDIT_DATA_DIR:-./data}/algorithms:/app/algorithms
+    depends_on:
+      - vector_search
+      - hypergraph
+
+  # Challenge runtimes: only used for `docker exec <name> tig-verifier`.
+  # Container names must equal the challenge names — the worker execs by name.
+  vector_search:
+    image: ghcr.io/tig-foundation/tig-monorepo/vector_search/runtime:${TIG_VERSION:-0.0.8}
+    container_name: vector_search
+    restart: unless-stopped
+    gpus: all
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    volumes:
+      - ${AUDIT_DATA_DIR:-./data}/audit:/app/audit
+      - ${AUDIT_DATA_DIR:-./data}/algorithms:/app/algorithms
+    command: ["sleep", "infinity"]
+
+  hypergraph:
+    image: ghcr.io/tig-foundation/tig-monorepo/hypergraph/runtime:${TIG_VERSION:-0.0.8}
+    container_name: hypergraph
+    restart: unless-stopped
+    gpus: all
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    volumes:
+      - ${AUDIT_DATA_DIR:-./data}/audit:/app/audit
+      - ${AUDIT_DATA_DIR:-./data}/algorithms:/app/algorithms
+    command: ["sleep", "infinity"]
+
+  # neuralnet_optimizer (c006) is deliberately NOT here. Its verifier is not
+  # deterministic across GPU architectures, so re-scoring a leaf on a
+  # different card gives false failures. The pool also refuses to hand c006
+  # rows to workers (AUDIT_GPU_CHALLENGES), so adding it here would do nothing.

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InnoPool — Join</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="nav-logo nav-logo-brand" href="/">
+        <img src="/static/header-banner.png?v=1" alt="InnoPool" />
+      </a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/register.html" class="active">Join Pool</a>
+        <a href="/dashboard.html">Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <div style="padding-top:60px;"></div>
+
+  <section class="section narrow" style="padding-top:48px;">
+
+    <!-- Registration form -->
+    <div id="form-card" class="card glow">
+      <h2>Join the Pool</h2>
+      <p class="muted small" style="margin-bottom:24px;">
+        This pool is currently invite-only. You need a valid invite code to register.
+        Contact the pool operator to request one.
+      </p>
+      <div class="alert info" style="align-items:flex-start;margin-bottom:24px;">
+        <span>
+          <strong style="color:var(--text);display:block;margin-bottom:4px;">Worker requirements</strong>
+          CPU workers need 24 logical threads minimum, with 32 GB RAM and 100 GB free disk recommended.
+          GPU workers need a working NVIDIA CUDA setup, 16 GB+ VRAM recommended, and 100 GB free disk.
+          Low-spec or unstable workers may be disabled to protect InnoPool rewards.
+        </span>
+      </div>
+
+      <form id="register-form" class="form" autocomplete="off">
+        <div class="form-group">
+          <label for="wallet">Wallet Address</label>
+          <input type="text" id="wallet" name="wallet"
+            placeholder="0x000000000000000000000000000000000000" required />
+        </div>
+        <div class="form-group">
+          <label for="invite">Invite Code</label>
+          <input type="text" id="invite" name="invite"
+            placeholder="xxxxxxxxxxxxxxxxxxxx" required autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Hardware Type</label>
+          <div class="hw-selector">
+            <label class="hw-option">
+              <input type="radio" name="worker_type" value="cpu" checked />
+              <span class="hw-card">
+                <span class="hw-icon">🖥</span>
+                <span class="hw-title">CPU only</span>
+                <span class="hw-desc">satisfiability, vehicle routing, knapsack, job scheduling, energy arbitrage</span>
+              </span>
+            </label>
+            <label class="hw-option">
+              <input type="radio" name="worker_type" value="gpu" />
+              <span class="hw-card">
+                <span class="hw-icon">⚡</span>
+                <span class="hw-title">GPU only</span>
+                <span class="hw-desc">vector search, hypergraph, neuralnet optimizer</span>
+              </span>
+            </label>
+            <label class="hw-option">
+              <input type="radio" name="worker_type" value="both" />
+              <span class="hw-card">
+                <span class="hw-icon">🚀</span>
+                <span class="hw-title">CPU + GPU</span>
+                <span class="hw-desc">all pool CPU and GPU work — registers two slaves under one invite</span>
+              </span>
+            </label>
+          </div>
+        </div>
+        <p class="muted small" style="margin:-8px 0 18px;line-height:1.6;">
+          Choose only the hardware you want to run. CPU-only never starts a GPU slave, even if a card is present.
+          One machine or fifty — same flow; each box gets its own slave ID under your wallet.
+        </p>
+        <details id="fleet-advanced" style="margin-bottom:20px;">
+          <summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--text);">
+            Multiple machines (advanced)
+          </summary>
+          <div id="fleet-options" style="padding:14px 18px;border-left:3px solid var(--blue);background:rgba(99,179,237,0.06);border-radius:0 8px 8px 0;margin-top:12px;">
+            <div class="form-group">
+              <label for="fleet-label">Fleet Label</label>
+              <input type="text" id="fleet-label" placeholder="e.g. epyc-fleet, aws-cpu, gpu-rig" value="home" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="form-group">
+                <label for="cpu-machines">CPU Machines</label>
+                <input type="number" id="cpu-machines" min="0" value="1" />
+              </div>
+              <div class="form-group">
+                <label for="gpu-machines">GPU Machines</label>
+                <input type="number" id="gpu-machines" min="0" value="0" />
+              </div>
+            </div>
+            <p class="muted small" style="margin-top:4px;">
+              Leave at 1 unless you are launching many boxes. Machine counts are still constrained by the
+              hardware type you selected above.
+            </p>
+          </div>
+        </details>
+        <button type="submit" class="btn-primary full">
+          Register →
+        </button>
+      </form>
+
+      <div id="register-error" class="alert error hidden"></div>
+    </div>
+
+    <!-- Success block (hidden until registration succeeds) -->
+    <div id="success-block" class="hidden">
+      <div class="card glow">
+
+        <!-- Header -->
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:24px;">
+          <div style="width:48px;height:48px;border-radius:50%;background:rgba(34,211,165,0.15);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--green);flex-shrink:0;">✓</div>
+          <div>
+            <div style="font-size:20px;font-weight:800;color:var(--text);">Registration Successful</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:3px;" id="res-summary"></div>
+          </div>
+        </div>
+
+        <!-- Slave name pills -->
+        <div id="slave-pills" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px;"></div>
+
+        <div id="fleet-block" class="hidden" style="margin-bottom:28px;">
+          <div style="padding:14px 18px;border-left:3px solid var(--green);background:rgba(34,211,165,0.06);border-radius:0 8px 8px 0;font-size:13px;color:var(--muted2);line-height:1.7;margin-bottom:16px;">
+            <strong style="color:var(--text);">You're registered.</strong>
+            Run the install command on each machine. It installs Docker if needed, clones the InnoPool
+            custom slave (with telemetry), and starts only the hardware type you selected.
+          </div>
+          <div id="primary-install" style="margin-bottom:20px;"></div>
+          <details id="advanced-install" class="hidden">
+            <summary style="cursor:pointer;font-weight:600;font-size:14px;margin-bottom:12px;">
+              AWS User Data / advanced scripts
+            </summary>
+            <div id="fleet-install-blocks"></div>
+          </details>
+        </div>
+
+        <div id="dual-worker-note" class="hidden" style="padding:14px 18px;border-left:3px solid var(--orange);background:rgba(251,146,60,0.07);border-radius:0 8px 8px 0;font-size:13px;color:var(--muted2);line-height:1.7;margin-bottom:24px;">
+          <strong style="color:var(--text);">CPU + GPU = two slaves on this machine.</strong>
+          The install command creates <code>~/innopool-slave-cpu</code> and <code>~/innopool-slave-gpu</code>
+          automatically (separate dashboards on ports 8787 and 8788).
+        </div>
+
+        <div id="standard-setup-block" class="hidden"></div>
+
+        <!-- Footer note -->
+        <div style="padding:14px 18px;border-left:3px solid var(--green);background:rgba(34,211,165,0.06);border-radius:0 8px 8px 0;font-size:13px;color:var(--muted2);line-height:1.7;">
+          Your slave is connected as soon as it can fetch batches, but it only appears in stats after its first completed batch.
+          Visit <a href="/dashboard.html" style="color:var(--cyan);font-weight:600;">Dashboard</a> to monitor pool health, your contributions, and reward allocation.
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">△ InnoPool</div>
+        <div class="footer-copy">© 2026 InnoPool. All rights reserved.</div>
+      </div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard.html">Stats</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+  <script>
+    function syncMachineDefaults() {
+      const workerType = document.querySelector('input[name="worker_type"]:checked').value;
+      const cpuEl = document.getElementById("cpu-machines");
+      const gpuEl = document.getElementById("gpu-machines");
+      if (workerType === "gpu") {
+        cpuEl.value = "0";
+        if (parseInt(gpuEl.value || "0", 10) < 1) gpuEl.value = "1";
+      } else if (workerType === "both") {
+        if (parseInt(cpuEl.value || "0", 10) < 1) cpuEl.value = "1";
+        if (parseInt(gpuEl.value || "0", 10) < 1) gpuEl.value = "1";
+      } else {
+        if (parseInt(cpuEl.value || "0", 10) < 1) cpuEl.value = "1";
+        gpuEl.value = "0";
+      }
+    }
+    document.querySelectorAll('input[name="worker_type"]').forEach((el) => {
+      el.addEventListener("change", syncMachineDefaults);
+    });
+    syncMachineDefaults();
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const wallet      = document.getElementById("wallet").value.trim();
+      const invite      = document.getElementById("invite").value.trim();
+      const workerType  = document.querySelector('input[name="worker_type"]:checked').value;
+      const fleetLabel  = document.getElementById("fleet-label").value.trim() || "home";
+      syncMachineDefaults();
+      const cpuMachines = parseInt(document.getElementById("cpu-machines").value || "0", 10);
+      const gpuMachines = parseInt(document.getElementById("gpu-machines").value || "0", 10);
+      const errEl       = document.getElementById("register-error");
+      errEl.classList.add("hidden");
+
+      const btn = e.target.querySelector("button[type=submit]");
+      btn.textContent = "Registering…";
+      btn.disabled = true;
+
+      try {
+        const resp = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            wallet_address: wallet,
+            invite_code: invite,
+            worker_type: workerType,
+            setup_type: "fleet",
+            fleet_label: fleetLabel,
+            cpu_machines: cpuMachines,
+            gpu_machines: gpuMachines
+          }),
+        });
+        if (!resp.ok) {
+          let msg = "Registration failed";
+          try { const e = await resp.json(); msg = e.detail || msg; } catch (_) {}
+          errEl.textContent = msg;
+          errEl.classList.remove("hidden");
+          btn.textContent = "Register →";
+          btn.disabled = false;
+          return;
+        }
+        const data = await resp.json();
+        const fleet = data.fleet;
+        if (!fleet) {
+          errEl.textContent = "Registration succeeded but no install token was returned.";
+          errEl.classList.remove("hidden");
+          btn.textContent = "Register →";
+          btn.disabled = false;
+          return;
+        }
+
+        const typeLabel = workerType === "both" ? "CPU + GPU" : workerType.toUpperCase();
+        document.getElementById("res-summary").textContent =
+          `${typeLabel} registered. Run the install command on each machine.`;
+        document.getElementById("slave-pills").innerHTML =
+          `<span style="padding:5px 14px;border-radius:20px;background:rgba(39,168,255,0.14);border:1px solid rgba(127,247,255,0.32);color:#b6ecff;font-size:13px;font-family:monospace;">${fleet.fleet_id}</span>` +
+          `<span style="padding:5px 14px;border-radius:20px;background:rgba(34,211,165,0.12);border:1px solid rgba(34,211,165,0.35);color:#6ee7b7;font-size:13px;">innopool-slave</span>`;
+        document.getElementById("dual-worker-note").classList.toggle("hidden", workerType !== "both");
+
+        const primary = document.getElementById("primary-install");
+        primary.innerHTML = "";
+        const onboarding = fleet.onboarding || {};
+        const installCmds = fleet.install_commands || {};
+        const kinds = Object.keys(onboarding).length ? Object.keys(onboarding) : Object.keys(installCmds);
+
+        function addPrimary(kind, cmd) {
+          const title = document.createElement("div");
+          title.style.cssText = "display:flex;align-items:baseline;gap:12px;margin-bottom:10px;";
+          title.innerHTML = `<span style="width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">1</span>
+            <span style="font-weight:600;font-size:15px;">Install on this machine (${kind.toUpperCase()})</span>`;
+          primary.appendChild(title);
+          const note = document.createElement("p");
+          note.style.cssText = "font-size:13px;color:var(--muted);margin:0 0 8px;line-height:1.6;";
+          note.textContent = "Ubuntu/Debian. Installs Docker if needed, clones innopool-slave, starts containers.";
+          primary.appendChild(note);
+          const id = `primary-${kind}-install`;
+          const codeEl = document.createElement("div");
+          codeEl.className = "code-block";
+          codeEl.style.cssText = "position:relative;margin-bottom:16px;white-space:pre-wrap;";
+          codeEl.innerHTML = `<button class="code-copy" onclick="copyBlock('${id}', this)">Copy</button><span id="${id}"></span>`;
+          primary.appendChild(codeEl);
+          document.getElementById(id).textContent = cmd;
+        }
+
+        for (const kind of kinds) {
+          const payload = onboarding[kind] || {};
+          const cmd = payload.install_command || payload.quick_install_command || installCmds[kind];
+          if (cmd) addPrimary(kind, cmd);
+        }
+
+        const adv = document.getElementById("advanced-install");
+        const blocks = document.getElementById("fleet-install-blocks");
+        blocks.innerHTML = "";
+        let hasAdvanced = false;
+
+        function appendFleetCodeBlock(title, id, text, note = "") {
+          if (!text) return;
+          hasAdvanced = true;
+          const titleEl = document.createElement("div");
+          titleEl.style.cssText = "font-weight:600;font-size:15px;margin:16px 0 8px;";
+          titleEl.textContent = title;
+          blocks.appendChild(titleEl);
+          if (note) {
+            const noteEl = document.createElement("p");
+            noteEl.style.cssText = "font-size:13px;color:var(--muted);margin:0 0 8px;line-height:1.6;";
+            noteEl.textContent = note;
+            blocks.appendChild(noteEl);
+          }
+          const codeEl = document.createElement("div");
+          codeEl.className = "code-block";
+          codeEl.style.cssText = "position:relative;margin-bottom:12px;white-space:pre-wrap;";
+          codeEl.innerHTML = `<button class="code-copy" onclick="copyBlock('${id}', this)">Copy</button><span id="${id}"></span>`;
+          blocks.appendChild(codeEl);
+          document.getElementById(id).textContent = text;
+        }
+
+        for (const [kind, payload] of Object.entries(onboarding)) {
+          appendFleetCodeBlock(
+            `${kind.toUpperCase()} AWS EC2 User Data`,
+            `fleet-${kind}-aws-user-data`,
+            payload.aws_user_data,
+            "Paste into Advanced details → User data on Ubuntu 24.04 EC2."
+          );
+        }
+        adv.classList.toggle("hidden", !hasAdvanced);
+
+        document.getElementById("fleet-block").classList.remove("hidden");
+        document.getElementById("standard-setup-block").classList.add("hidden");
+        document.getElementById("form-card").classList.add("hidden");
+        document.getElementById("success-block").classList.remove("hidden");
+      } catch (err) {
+        errEl.textContent = "Network error — is the pool online?";
+        errEl.classList.remove("hidden");
+        btn.textContent = "Register →";
+        btn.disabled = false;
+      }
+    });
+
+    function copyBlock(id, btn) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = "Copy", 2000);
+    }
+  </script>
+</body>
+</html>

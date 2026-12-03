@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Join InnoPool, a transparent TIG mining pool with live stats, proportional contribution tracking, and on-chain reward allocation." />
+  <meta property="og:title" content="InnoPool — The Innovation Game Mining Pool" />
+  <meta property="og:description" content="Transparent TIG mining pool with live stats, proportional rewards, and on-chain coinbase allocation." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://pool.example.com/" />
+  <meta property="og:image" content="https://pool.example.com/static/preview.png?v=2" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="576" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="InnoPool — The Innovation Game Mining Pool" />
+  <meta name="twitter:description" content="Transparent TIG mining pool with live stats, proportional rewards, and on-chain coinbase allocation." />
+  <meta name="twitter:image" content="https://pool.example.com/static/preview.png?v=2" />
+  <title>InnoPool — Decentralised Mining Pool</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="nav-logo nav-logo-brand" href="/">
+        <img src="/static/header-banner.png?v=1" alt="InnoPool" />
+      </a>
+      <div class="nav-links">
+        <a href="/" class="active">Home</a>
+        <a href="/register.html">Join Pool</a>
+        <a href="/dashboard.html">Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-inner">
+      <img class="hero-brand-art" src="/static/preview.png?v=2" alt="InnoPool TIG Mining Pool" />
+      <div class="hero-label">The Innovation Game</div>
+      <h1 class="sr-only">InnoPool TIG Mining Pool</h1>
+      <p class="hero-sub">
+        Decentralized compute. Shared rewards. Contribute your hardware to TIG's
+        optimisable proof-of-work network with transparent, proportional payouts.
+      </p>
+      <div class="hero-actions">
+        <a href="/register.html" class="btn-primary">
+          <span>Join Pool</span>
+          <span>→</span>
+        </a>
+        <a href="/dashboard.html" class="btn-secondary">View Dashboard</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live stats strip -->
+  <div class="stats-strip">
+    <div class="stat-tile">
+      <div class="stat-label">Active Members</div>
+      <div class="stat-value green" id="stat-members">—</div>
+      <div class="stat-sub">Registered miners</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Nonces (24h)</div>
+      <div class="stat-value" id="stat-nonces">—</div>
+      <div class="stat-sub">Solutions computed</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Pool Fee</div>
+      <div class="stat-value green" id="stat-fee">—</div>
+      <div class="stat-sub">Operator share</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Coinbase Updates</div>
+      <div class="stat-value" id="stat-updates">—</div>
+      <div class="stat-sub">Allocation syncs this round</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Pool Earnings This Round</div>
+      <div class="stat-value green" id="stat-round-tig">—</div>
+      <div class="stat-sub" id="stat-round-label">Round — (in progress)</div>
+      <div class="stat-sub" id="stat-round-breakdown">— benchmarker · — delegator</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Pool Earned Last Round</div>
+      <div class="stat-value" id="stat-prev-tig">—</div>
+      <div class="stat-sub" id="stat-prev-label">Round — (final)</div>
+      <div class="stat-sub" id="stat-prev-breakdown">— benchmarker · — delegator</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Current Block Reward</div>
+      <div class="stat-value green" id="stat-block-reward">—</div>
+      <div class="stat-sub">TIG per block (live)</div>
+    </div>
+  </div>
+  <p style="text-align:center; color:var(--muted); font-size:13px; max-width:720px; margin:12px auto 0;">
+    "Pool Earnings" figures above are the pool's combined total for one round, split across every member's wallet.
+    Your own claim on TIG sweeps all currently unclaimed balance across rounds, so it won't match these totals
+    exactly — use <a href="#earnings-lookup" style="color:var(--blue);">Check My Earnings</a> below for your individual, round-by-round figures.
+  </p>
+
+  <!-- Check My Earnings -->
+  <section class="section" id="earnings-lookup">
+    <p class="section-sub">Your share of pool TIG this round</p>
+    <h2 class="section-title">Check My Earnings</h2>
+    <div class="card mt">
+      <p style="margin-top:0;">The in-progress round matches live pay: GPU challenges share 27% of pool TIG after delegators, CPU challenges share 73%, then your share is your nonces on each challenge. GPU and CPU are not mixed in one nonce pile. Finished rounds use TIG's recorded claim split.</p>
+      <p style="color:var(--muted); font-size:13px;">Note: when you claim on TIG, it pays out <em>all</em> of your currently unclaimed balance at once — not strictly one round.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin:16px 0;">
+        <input id="earnings-wallet-input" type="text" placeholder="0x..." class="mono"
+               style="flex:1; min-width:280px; padding:10px 14px; border-radius:8px; border:1px solid var(--border); background:var(--surface2); color:var(--text);" />
+        <button class="btn-primary" onclick="checkMemberEarnings()">Check Earnings</button>
+      </div>
+      <div id="earnings-lookup-status" class="stat-sub"></div>
+      <table class="data-table mt" id="earnings-lookup-table" style="display:none;">
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Status</th>
+            <th>Your TIG</th>
+            <th>% of Coinbase</th>
+            <th>Pool Coinbase Total</th>
+          </tr>
+        </thead>
+        <tbody id="earnings-lookup-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- Features -->
+  <section class="section">
+    <p class="section-sub">Why join this pool?</p>
+    <h2 class="section-title">Built for Transparency</h2>
+    <div class="grid-3 mt">
+      <div class="feature-card">
+        <div class="feature-icon green">🔗</div>
+        <h3>On-Chain Allocation</h3>
+        <p>Member shares are set directly on-chain via TIG's <code>/set-coinbase</code> API. Each member's wallet is paid independently — you claim your own share directly from TIG using your own wallet, whenever you like. No intermediary holds your tokens or claims on your behalf.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon blue">📊</div>
+        <h3>Proportional Rewards</h3>
+        <p>Every member earns exactly proportional to their compute contribution, tracked per-nonce in real time.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon purple">🛡</div>
+        <h3>Open Source</h3>
+        <p>This pool's source code is fully open. You can verify the reward calculation and distribution logic yourself.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- How it works -->
+  <section class="section">
+    <div class="grid-2" style="align-items:start; gap:48px;">
+      <div>
+        <p class="section-sub">Setup in 4 steps</p>
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps mt">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <strong>Register</strong>
+              <span>Request an invite code and register your wallet address on the Join page.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <strong>Pick CPU, GPU, or both</strong>
+              <span>Choose only the hardware you want to run. You get one install command — no auto-GPU surprises.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <strong>Paste one command</strong>
+              <span>It installs the InnoPool custom slave (telemetry included) and starts computing.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <strong>Earn round rewards</strong>
+              <span>At the end of each weekly TIG round your proportional share is allocated directly to your wallet. Tokens become claimable after the round and withdrawable after TIG's 28-day lock period.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card glow">
+        <h2>Pool Details</h2>
+        <table class="info-table">
+          <tr><td>Pool Fee</td>           <td class="val green" id="info-fee">—</td></tr>
+          <tr><td>Payout cycle</td>        <td class="val blue">Weekly (TIG rounds)</td></tr>
+          <tr><td>Claim lock</td>         <td class="val">28 days after claiming</td></tr>
+          <tr><td>Allocation method</td>  <td class="val">/set-coinbase (on-chain)</td></tr>
+          <tr><td>Challenges</td>         <td class="val">All 8 (CPU + GPU)</td></tr>
+          <tr><td>Slave port</td>         <td class="val mono">5115</td></tr>
+          <tr><td>CPU minimum</td>        <td class="val">24 logical threads</td></tr>
+          <tr><td>Recommended disk</td>   <td class="val">100 GB free</td></tr>
+          <tr><td>Access</td>             <td class="val">Invite-only</td></tr>
+        </table>
+        <a href="/register.html" class="btn-primary full" style="margin-top:20px;">Join Pool →</a>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- Leaderboard -->
+  <section class="section">
+    <p class="section-sub">Updated every 60 seconds</p>
+    <h2 class="section-title">Leaderboard — Top Contributors (Current Round)</h2>
+    <div class="card mt">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:48px">#</th>
+            <th>Wallet</th>
+            <th>Nonces (Round)</th>
+            <th>Pool Share</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body">
+          <tr><td colspan="4" class="loading">Loading leaderboard...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">
+          △ InnoPool
+          <span>Decentralised mining for The Innovation Game</span>
+        </div>
+        <div class="footer-copy">© 2026 InnoPool. All rights reserved.</div>
+      </div>
+      <div class="footer-links">
+        <a href="/register.html">Join</a>
+        <a href="/dashboard.html">Stats</a>
+        <a href="https://github.com/tig-foundation/tig-monorepo" target="_blank" rel="noopener">TIG GitHub ↗</a>
+        <a href="https://docs.tig.foundation" target="_blank" rel="noopener">Docs ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js?v=5"></script>
+  <script>
+    loadStats();
+    loadLeaderboard();
+    loadEarnings();
+    // Refresh every 60 seconds; earnings every 5 min (matches server cache TTL)
+    setInterval(() => { loadStats(); loadLeaderboard(); }, 60000);
+    setInterval(() => { loadEarnings(); }, 60000);
+  </script>
+</body>
+</html>

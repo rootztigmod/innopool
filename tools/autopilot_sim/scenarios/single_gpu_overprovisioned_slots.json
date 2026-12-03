@@ -1,0 +1,138 @@
+{
+  "name": "single_gpu_overprovisioned_slots",
+  "lesson": "One active GPU can recommend a lower GPU slot budget, but autopilot should not automatically downscale GPU slots without a dedicated drain path.",
+  "clean_windows": 3,
+  "assertions": [
+    {
+      "expect_reason": "ready_to_apply"
+    },
+    {
+      "expect_change_key": "resource_slots.slots"
+    },
+    {
+      "expect_resource_slot_sum_direction": {
+        "slot_types": [
+          "vector_search",
+          "hypergraph",
+          "neuralnet_optimizer"
+        ],
+        "direction": "flat"
+      }
+    }
+  ],
+  "config": {
+    "max_concurrent_benchmarks": 20,
+    "resource_slots": {
+      "slots": {
+        "vector_search": 6,
+        "hypergraph": 6,
+        "neuralnet_optimizer": 6
+      }
+    },
+    "per_challenge_max_benchmarks": {
+      "c004": 6,
+      "c005": 6,
+      "c006": 6
+    },
+    "adaptive_slave_caps": {
+      "cpu_max_cap": 4,
+      "gpu_max_cap": 1
+    },
+    "algo_selection": [
+      {
+        "algorithm_id": "c004_vector_search_algo",
+        "weight": 1
+      },
+      {
+        "algorithm_id": "c005_hypergraph_algo",
+        "weight": 1
+      },
+      {
+        "algorithm_id": "c006_neuralnet_optimizer_algo",
+        "weight": 1
+      }
+    ],
+    "slaves": []
+  },
+  "report": {
+    "mode": "read_only",
+    "master_config_error": null,
+    "current_config": {
+      "max_concurrent_benchmarks": 20,
+      "resource_slots": {
+        "slots": {
+          "vector_search": 6,
+          "hypergraph": 6,
+          "neuralnet_optimizer": 6
+        }
+      },
+      "per_challenge_max_benchmarks": {
+        "c004": 6,
+        "c005": 6,
+        "c006": 6
+      },
+      "adaptive_slave_caps": {
+        "cpu_max_cap": 4,
+        "gpu_max_cap": 1
+      },
+      "slaves": []
+    },
+    "slaves": [
+      {
+        "slave_name": "pool-gpu-local-0123456789ab",
+        "profile": "gpu",
+        "registered": true,
+        "registered_active": true,
+        "active_now": true,
+        "active_unfinished": 1,
+        "stale_roots": 0,
+        "stale_proofs": 0,
+        "completed_recent": 10,
+        "nonces_recent": 200000
+      }
+    ],
+    "slots": {
+      "summary": [
+        {
+          "slot_type": "vector_search",
+          "state": "busy",
+          "count": 6
+        },
+        {
+          "slot_type": "hypergraph",
+          "state": "busy",
+          "count": 6
+        },
+        {
+          "slot_type": "neuralnet_optimizer",
+          "state": "busy",
+          "count": 6
+        }
+      ]
+    },
+    "challenges": [
+      {
+        "challenge_id": "hypergraph",
+        "compute_type": "gpu",
+        "active_benchmarks": 1,
+        "stale_roots": 0,
+        "stale_proofs": 0
+      }
+    ],
+    "stale_totals": {
+      "roots": 0,
+      "proofs": 0
+    },
+    "stranded_benchmarks": [],
+    "reward_funnel": {
+      "summary": {
+        "safe_to_scale_workload": true,
+        "active_benchmarks": 1,
+        "proof_conversion_rate": 0.97,
+        "stopped_rate": 0.01,
+        "avg_time_to_proof_submit_sec": 650,
+        "issues": []
+      }
+    }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "name": "c3_gpu_runtime_failing",
+  "lesson": "If C3/GPU workers are active but runtime failures cause no useful completions and poor proof conversion, the pool must drain workload rather than trust apparent GPU capacity.",
+  "clean_windows": 3,
+  "assertions": [
+    {
+      "expect_reason": "drain_unhealthy_reward_funnel"
+    },
+    {
+      "expect_max_direction": "down"
+    },
+    {
+      "expect_max_step_lte": 2
+    }
+  ],
+  "config": {
+    "max_concurrent_benchmarks": 18,
+    "resource_slots": {
+      "slots": {
+        "hypergraph": 6,
+        "neuralnet_optimizer": 6,
+        "vector_search": 6
+      }
+    },
+    "per_challenge_max_benchmarks": {
+      "hypergraph": 6,
+      "neuralnet_optimizer": 6,
+      "vector_search": 6
+    },
+    "adaptive_slave_caps": {
+      "cpu_max_cap": 4,
+      "gpu_max_cap": 1
+    },
+    "slaves": []
+  },
+  "report": {
+    "mode": "read_only",
+    "master_config_error": null,
+    "current_config": {
+      "max_concurrent_benchmarks": 18,
+      "resource_slots": {
+        "slots": {
+          "hypergraph": 6,
+          "neuralnet_optimizer": 6,
+          "vector_search": 6
+        }
+      },
+      "per_challenge_max_benchmarks": {
+        "hypergraph": 6,
+        "neuralnet_optimizer": 6,
+        "vector_search": 6
+      },
+      "adaptive_slave_caps": {
+        "cpu_max_cap": 4,
+        "gpu_max_cap": 1
+      },
+      "slaves": []
+    },
+    "slaves": [
+      {
+        "slave_name": "pool-gpu-0123456789ab-c3-001",
+        "profile": "gpu",
+        "registered": true,
+        "registered_active": true,
+        "active_now": true,
+        "active_unfinished": 12,
+        "stale_roots": 0,
+        "stale_proofs": 0,
+        "completed_recent": 0,
+        "failed_recent": 40,
+        "nonces_recent": 0
+      }
+    ],
+    "slots": {
+      "summary": [
+        {
+          "slot_type": "hypergraph",
+          "state": "busy",
+          "count": 6
+        },
+        {
+          "slot_type": "neuralnet_optimizer",
+          "state": "busy",
+          "count": 6
+        },
+        {
+          "slot_type": "vector_search",
+          "state": "busy",
+          "count": 6
+        }
+      ]
+    },
+    "challenges": [
+      {
+        "challenge_id": "hypergraph",
+        "compute_type": "gpu",
+        "active_benchmarks": 18,
+        "stale_roots": 0,
+        "stale_proofs": 0
+      }
+    ],
+    "stale_totals": {
+      "roots": 0,
+      "proofs": 0
+    },
+    "stranded_benchmarks": [],
+    "reward_funnel": {
+      "summary": {
+        "safe_to_scale_workload": false,
+        "active_benchmarks": 18,
+        "proof_conversion_rate": 0.2,
+        "stopped_rate": 0.45,
+        "unexpected_stopped_rate": 0.4,
+        "avg_time_to_proof_submit_sec": 4200,
+        "issues": [
+          "low_proof_conversion",
+          "high_unexpected_stopped_rate"
+        ]
+      }
+    },
+    "recommendations": [
+      {
+        "key": "max_concurrent_benchmarks",
+        "proposed": 36,
+        "signals": {
+          "slot_capacity": 36
+        }
+      }
+    ]
+  }
+}

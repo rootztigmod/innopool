@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InnoPool — Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=5" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="nav-logo nav-logo-brand" href="/">
+        <img src="/static/header-banner.png?v=1" alt="InnoPool" />
+      </a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/register.html">Join Pool</a>
+        <a href="/dashboard.html" class="active">Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <div style="padding-top:60px;"></div>
+
+  <section class="section" style="padding-top:48px;">
+    <div class="dashboard-header">
+      <div>
+        <p class="section-sub">Updated every 60 seconds</p>
+        <h2 class="section-title">Pool Dashboard</h2>
+        <p class="dashboard-intro">Live public health for InnoPool, plus member lookup for contribution details.</p>
+      </div>
+      <div id="pool-health-badge" class="health-badge caution">
+        <span class="health-dot"></span>
+        <span id="pool-health-text">Loading health</span>
+      </div>
+    </div>
+
+    <div id="pool-health-error" class="alert error hidden"></div>
+
+    <div class="dash-stats pool-health-grid">
+      <div class="dash-tile">
+        <div class="val" id="h-status">—</div>
+        <div class="lbl">Pool Status</div>
+        <div class="tile-sub" id="h-posture">Checking autopilot gate</div>
+      </div>
+      <div class="dash-tile">
+        <div class="val" id="h-workers">—</div>
+        <div class="lbl">Active Workers</div>
+        <div class="tile-sub" id="h-worker-split">CPU/GPU capacity currently seen</div>
+      </div>
+      <div class="dash-tile">
+        <div class="val" id="h-benchmarks">—</div>
+        <div class="lbl">Benchmarks</div>
+        <div class="tile-sub" id="h-slot-summary">Current benchmark limit and slots</div>
+      </div>
+      <div class="dash-tile">
+        <div class="val" id="h-stale">—</div>
+        <div class="lbl">Stale Work</div>
+        <div class="tile-sub">Root/proof assignments over stale age</div>
+      </div>
+    </div>
+
+    <div class="grid-2 health-panels">
+      <div class="card">
+        <h2>Reward Funnel</h2>
+        <table class="info-table">
+          <tr><td>Scale gate</td><td class="val" id="h-gate">—</td></tr>
+          <tr><td>Proof conversion</td><td class="val green" id="h-proof-conversion">—</td></tr>
+          <tr><td>Avg proof submit time</td><td class="val blue" id="h-proof-time">—</td></tr>
+          <tr><td>Capacity-eligible workers</td><td class="val green" id="h-capacity-workers">—</td></tr>
+          <tr><td>Probation workers</td><td class="val" id="h-probation-workers">—</td></tr>
+          <tr><td>Latest coinbase update</td><td class="val" id="h-coinbase">—</td></tr>
+          <tr><td>Last refresh</td><td class="val" id="h-last-refresh">—</td></tr>
+        </table>
+      </div>
+      <div class="card challenge-pressure-card">
+        <h2>Challenge Pressure</h2>
+        <div class="table-scroll">
+          <table class="data-table compact pressure-table">
+            <thead>
+              <tr>
+                <th>Challenge</th>
+                <th>Track</th>
+                <th>Bench</th>
+                <th>Pending</th>
+                <th>Live</th>
+                <th>Stale</th>
+              </tr>
+            </thead>
+            <tbody id="health-challenge-body">
+              <tr><td colspan="6" class="loading">Loading challenge pressure...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Member Dashboard</h2>
+    <p class="section-sub" style="margin-bottom:24px;">Enter your wallet address to view your contribution stats.</p>
+
+    <form id="lookup-form" class="form inline" style="max-width:600px;" autocomplete="off">
+      <div class="form-group" style="flex:1; gap:0;">
+        <input type="text" id="lookup-wallet" placeholder="0x... your wallet address" autocomplete="off" />
+      </div>
+      <button type="submit" class="btn-primary">Look Up</button>
+    </form>
+    <div id="lookup-error" class="alert error hidden" style="max-width:600px;"></div>
+
+    <!-- Member data (hidden until lookup) -->
+    <div id="member-block" class="hidden" style="margin-top:28px;">
+
+      <!-- Status bar -->
+      <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px; flex-wrap:wrap;">
+        <div id="d-status-badge" style="display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;background:rgba(39,168,255,0.14);color:#7ff7ff;border:1px solid rgba(127,247,255,0.3);">
+          <span id="d-status-dot" style="width:8px;height:8px;border-radius:50%;background:#7ff7ff;display:inline-block;box-shadow:0 0 10px rgba(127,247,255,.5);"></span>
+          <span id="d-status-text">Active</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">
+          Member since: <span id="d-registered">—</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted); margin-left:auto;">
+          Last updated: <span id="d-last-refresh">—</span>
+        </div>
+      </div>
+      <div class="slave-summary" style="margin-bottom:20px;background:rgba(17,24,39,.55);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+        <div class="slave-summary-head" style="display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.5px;margin-bottom:8px;text-transform:uppercase;">
+          <span>Registered Slaves</span>
+          <span id="d-slave-count">—</span>
+        </div>
+        <div class="slave-earnings-grid" style="display:grid;grid-template-columns:54px minmax(0,1fr) 88px 88px 100px 78px;gap:8px;padding:0 0 6px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;">
+          <span>Type</span>
+          <span>Worker</span>
+          <span style="text-align:right;" title="TIG this machine's coinbase gained in the last 2 hours, after the delegator share. Same TIG as the Round column.">2 hours</span>
+          <span style="text-align:right;" title="TIG already recorded for this wallet this round. Each machine's share includes the subsidy that was in force when that part of the round was recorded.">Round</span>
+          <span style="text-align:right;">Trust</span>
+          <span style="text-align:right;">Status</span>
+        </div>
+        <div id="d-slaves"></div>
+      </div>
+
+      <!-- Primary stats -->
+      <div class="dash-stats">
+        <div class="dash-tile">
+          <div class="val" id="d-nonces">—</div>
+          <div class="lbl">Nonces (24h)</div>
+          <div class="tile-sub">Proof-of-work units computed</div>
+        </div>
+        <div class="dash-tile">
+          <div class="val" id="d-batches">—</div>
+          <div class="lbl">Batches (24h)</div>
+          <div class="tile-sub">Jobs completed for the pool</div>
+        </div>
+        <div class="dash-tile">
+          <div class="val" id="d-share">—</div>
+          <div class="lbl">Pool Share (24h)</div>
+          <div class="tile-sub">Your % of pool's total work</div>
+        </div>
+        <div class="dash-tile">
+          <div class="val" id="d-allocation">—</div>
+          <div class="lbl">Round Allocation</div>
+          <div class="tile-sub">Your cut of this week's TIG</div>
+        </div>
+        <div class="dash-tile">
+          <div class="val" id="d-tig-joined">—</div>
+          <div class="lbl">TIG last 2h</div>
+          <div class="tile-sub">Your workers' TIG from the last 2 hours</div>
+        </div>
+      </div>
+
+      <!-- Info callout -->
+      <div style="margin-bottom:24px; padding:14px 18px; border-left:3px solid #63b3ed; background:rgba(99,179,237,0.07); border-radius:0 8px 8px 0; font-size:13px; color:#93c5fd; line-height:1.7;">
+        <span style="font-weight:700; color:#bfdbfe; display:block; margin-bottom:4px;">How rewards work</span>
+        Each finished nonce is priced by how long that track usually takes. A longer track is worth more than a short one. GPUs keep what their own qualifiers earn, plus 12% of the CPU qualifier earnings. That extra is capped at 30%, and more GPUs only split the GPU pot. Your wallet's share of the round is updated on-chain about every 60 blocks from the work your machines finished in the last 2 hours. The 2-hour column is the coinbase gained in the current window, after the share paid to delegators. The Round column is the TIG already recorded for your wallet this round. Each machine's share includes the subsidy that was in force when that part of the round was recorded. A later subsidy change does not reprice the earlier part. At the end of the round the operator claims, and the protocol sends your share to your wallet. Claimed TIG has a 28-day withdrawal lock before it can be moved.
+      </div>
+
+      <!-- Recent activity + pool context side by side -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
+        <div class="card" style="margin:0;">
+          <h2 style="margin-bottom:12px;">Recent Activity</h2>
+          <div style="display:flex;flex-direction:column;gap:8px;" id="activity-list">
+            <div class="loading">Loading…</div>
+          </div>
+        </div>
+        <div class="card" style="margin:0;">
+          <h2 style="margin-bottom:12px;">Pool Context</h2>
+          <table style="width:100%;font-size:13px;border-collapse:collapse;">
+            <tr><td style="padding:6px 0;color:var(--muted);">Active members</td><td id="ctx-members" style="text-align:right;font-weight:600;">—</td></tr>
+            <tr><td style="padding:6px 0;color:var(--muted);">Pool nonces (24h)</td><td id="ctx-nonces" style="text-align:right;font-weight:600;">—</td></tr>
+            <tr><td style="padding:6px 0;color:var(--muted);">Pool batches (24h)</td><td id="ctx-batches" style="text-align:right;font-weight:600;">—</td></tr>
+            <tr><td style="padding:6px 0;color:var(--muted);">Pool fee</td><td id="ctx-fee" style="text-align:right;font-weight:600;">—</td></tr>
+            <tr><td style="padding:6px 0;color:var(--muted);">Last /set-coinbase</td><td id="ctx-coinbase" style="text-align:right;font-weight:600;">—</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Algorithm breakdown -->
+      <div class="card" style="margin-bottom:20px;">
+        <h2>Algorithms Worked On</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Challenge</th>
+              <th>Algorithm</th>
+              <th>Batches (done/total)</th>
+              <th>Nonces</th>
+            </tr>
+          </thead>
+          <tbody id="algo-body">
+            <tr><td colspan="4" class="loading">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Contribution History <span style="font-size:12px;font-weight:400;color:var(--muted);">(most recent first)</span></h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Window End</th>
+              <th>Nonces</th>
+              <th>Batches</th>
+              <th>Share</th>
+            </tr>
+          </thead>
+          <tbody id="contrib-body">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">△ InnoPool</div>
+        <div class="footer-copy">© 2026 InnoPool. All rights reserved.</div>
+      </div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/register.html">Join</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+  <script>
+    const STORAGE_KEY = "innopool_wallet";
+    const REFRESH_MS  = 60000;
+    const SLAVE_PREVIEW_LIMIT = 10;
+    let refreshTimer  = null;
+
+    function timeAgo(ms) {
+      const s = Math.floor((Date.now() - ms) / 1000);
+      if (s < 60)  return `${s}s ago`;
+      if (s < 3600) return `${Math.floor(s/60)}m ago`;
+      return `${Math.floor(s/3600)}h ago`;
+    }
+
+    function healthLabel(status) {
+      if (status === "healthy") return "Healthy";
+      if (status === "blocked") return "Blocked";
+      return "Caution";
+    }
+
+    function healthDescription(status, gate) {
+      if (status === "healthy") return "Ready to scale when capacity is available";
+      if (status === "blocked") return "Needs operator attention before scaling";
+      if (gate === "blocked") return "Recovery gate active; waiting for cleaner windows";
+      return "Running with conservative posture";
+    }
+
+    function fmtPercent(value) {
+      if (value == null) return "—";
+      return (Number(value) * 100).toFixed(1) + "%";
+    }
+
+    function fmtDuration(seconds) {
+      if (seconds == null) return "—";
+      const s = Math.round(Number(seconds));
+      if (s < 60) return `${s}s`;
+      if (s < 3600) return `${Math.round(s / 60)}m`;
+      return `${(s / 3600).toFixed(1)}h`;
+    }
+
+    function readableChallenge(value) {
+      if (!value) return "—";
+      return value.replace(/_/g, " ");
+    }
+
+    function fmtTig(value) {
+      if (value == null || value === "") return "—";
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "—";
+      if (n === 0) return "0";
+      if (Math.abs(n) >= 1) return n.toFixed(3);
+      if (Math.abs(n) >= 0.01) return n.toFixed(4);
+      return n.toFixed(6);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadPoolHealth() {
+      const errEl = document.getElementById("pool-health-error");
+      try {
+        const resp = await fetch("/api/health");
+        if (!resp.ok) throw new Error("health request failed");
+        const health = await resp.json();
+
+        errEl.classList.add("hidden");
+        renderPoolHealth(health);
+      } catch (_) {
+        errEl.textContent = "Could not load pool health. The pool manager may be restarting.";
+        errEl.classList.remove("hidden");
+        document.getElementById("pool-health-text").textContent = "Health unavailable";
+      }
+    }
+
+    function renderPoolHealth(health) {
+      const status = health.status || "caution";
+      const gate = health.gate || "unknown";
+      const badge = document.getElementById("pool-health-badge");
+      badge.className = `health-badge ${status}`;
+      document.getElementById("pool-health-text").textContent = healthLabel(status);
+      document.getElementById("h-status").textContent = healthLabel(status);
+      document.getElementById("h-posture").textContent = healthDescription(status, gate);
+      document.getElementById("h-gate").textContent = `${gate}${health.posture ? ` · ${health.posture}` : ""}`;
+
+      const active = health.active_slave_counts || {};
+      const activeCpu = Number(active.cpu || 0);
+      const activeGpu = Number(active.gpu || 0);
+      document.getElementById("h-workers").textContent = fmtNum(activeCpu + activeGpu);
+      document.getElementById("h-worker-split").textContent = `${activeCpu} CPU · ${activeGpu} GPU active`;
+
+      const challenges = health.challenges || [];
+      const activeBenchmarks = challenges.reduce((sum, row) => sum + Number(row.active_benchmarks || 0), 0);
+      const current = health.current || {};
+      const maxBenchmarks = current.max_concurrent_benchmarks ?? "—";
+      document.getElementById("h-benchmarks").textContent = `${fmtNum(activeBenchmarks)} / ${maxBenchmarks}`;
+      document.getElementById("h-slot-summary").textContent =
+        `${fmtNum(current.cpu_slots || 0)} CPU slots · ${fmtNum(current.gpu_slots_total || 0)} GPU slots`;
+
+      const stale = health.stale_totals || {};
+      const staleRoots = Number(stale.roots || 0);
+      const staleProofs = Number(stale.proofs || 0);
+      document.getElementById("h-stale").textContent = fmtNum(staleRoots + staleProofs);
+
+      const funnel = health.reward_funnel || {};
+      document.getElementById("h-proof-conversion").textContent = fmtPercent(funnel.proof_conversion_rate);
+      document.getElementById("h-proof-time").textContent = fmtDuration(funnel.avg_time_to_proof_submit_sec);
+      const trust = health.worker_trust || {};
+      const cpuTrust = trust.cpu || {};
+      const gpuTrust = trust.gpu || {};
+      document.getElementById("h-capacity-workers").textContent =
+        `${fmtNum((cpuTrust.capacity_eligible || 0) + (gpuTrust.capacity_eligible || 0))} total`;
+      document.getElementById("h-probation-workers").textContent =
+        `${fmtNum((cpuTrust.probation || 0) + (gpuTrust.probation || 0))} total`;
+
+      const coinbase = health.latest_coinbase;
+      document.getElementById("h-coinbase").textContent = coinbase
+        ? `block ${coinbase.block_height} · ${timeAgo(coinbase.submitted_at)}`
+        : "No updates yet";
+      document.getElementById("h-last-refresh").textContent = new Date().toLocaleTimeString();
+
+      const tbody = document.getElementById("health-challenge-body");
+      if (!challenges.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="loading">No active challenge pressure</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = challenges.map((row) => `
+        <tr>
+          <td title="${row.challenge || ""}">${readableChallenge(row.challenge)}</td>
+          <td class="mono" title="${row.track || ""}">${row.track || "—"}</td>
+          <td>${fmtNum(row.active_benchmarks || 0)}</td>
+          <td>${fmtNum(row.roots_pending || 0)}</td>
+          <td>${fmtNum(row.roots_inflight || 0)}</td>
+          <td>${fmtNum(row.stale || 0)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function doLookup(wallet) {
+      const errEl = document.getElementById("lookup-error");
+      const block  = document.getElementById("member-block");
+      errEl.classList.add("hidden");
+
+      try {
+        const [mResp, sResp] = await Promise.all([
+          fetch(`/api/member/${encodeURIComponent(wallet)}`),
+          fetch(`/api/stats`),
+        ]);
+
+        if (!mResp.ok) {
+          const d = await mResp.json();
+          errEl.textContent = d.detail || "Member not found";
+          errEl.classList.remove("hidden");
+          block.classList.add("hidden");
+          return;
+        }
+
+        const data  = await mResp.json();
+        const stats = sResp.ok ? await sResp.json() : null;
+
+        // Status badge: live assignment / recent batch activity, not only
+        // contribution snapshots (a long CPU batch can be working for >5 min
+        // before a snapshot credits the wallet).
+        const lastContrib = data.recent_contributions[0];
+        const slavesForBadge = dashboardSlaves(data.slaves);
+        const anyWorking = slavesForBadge.some((s) => slaveRuntimeStatus(s).key === "working");
+        const latestSlaveMs = Math.max(
+          0,
+          ...slavesForBadge.map((s) => Number(s.last_activity_ms || 0)),
+        );
+        const lastMs = Math.max(
+          lastContrib ? Number(lastContrib.snapshot_end_ms || 0) : 0,
+          latestSlaveMs,
+        ) || null;
+        const isActive =
+          anyWorking || (lastMs && (Date.now() - lastMs) < 10 * 60 * 1000);
+        const badge = document.getElementById("d-status-badge");
+        const dot   = document.getElementById("d-status-dot");
+        const txt   = document.getElementById("d-status-text");
+        if (isActive) {
+          badge.style.background = "rgba(39,168,255,0.14)";
+          badge.style.color = "#7ff7ff";
+          badge.style.borderColor = "rgba(127,247,255,0.3)";
+          dot.style.background = "#7ff7ff";
+          dot.style.boxShadow = "0 0 10px rgba(127,247,255,.5)";
+          txt.textContent = "Active";
+        } else {
+          badge.style.background = "rgba(239,68,68,0.12)";
+          badge.style.color = "#ef4444";
+          badge.style.borderColor = "rgba(239,68,68,0.3)";
+          dot.style.background = "#ef4444";
+          dot.style.boxShadow = "none";
+          txt.textContent = lastMs ? `Inactive — last seen ${timeAgo(lastMs)}` : "No activity yet";
+        }
+
+        renderSlaves(data);
+        document.getElementById("d-registered").textContent = new Date(data.registered_at).toLocaleDateString();
+        document.getElementById("d-last-refresh").textContent = new Date().toLocaleTimeString();
+
+        // Primary stats
+        if (data.stats_24h) {
+          document.getElementById("d-nonces").textContent  = fmtNum(data.stats_24h.nonces);
+          document.getElementById("d-batches").textContent = fmtNum(data.stats_24h.batches);
+          document.getElementById("d-share").textContent   = data.stats_24h.avg_share_pct.toFixed(1) + "%";
+        }
+
+        // Round allocation from latest coinbase distribution
+        let allocationPct = "—";
+        if (stats && stats.last_distribution) {
+          const dist = stats.last_distribution.distribution || {};
+          const myFrac = dist[wallet.toLowerCase()] ?? dist[wallet] ?? null;
+          if (myFrac !== null) allocationPct = (myFrac * 100).toFixed(2) + "%";
+        }
+        document.getElementById("d-allocation").textContent = allocationPct;
+        const lastDayTig = dashboardSlaves(data.slaves).reduce(
+          (sum, slave) => sum + Number(slave.est_tig_2h || slave.est_tig || 0),
+          0,
+        );
+        document.getElementById("d-tig-joined").textContent = fmtTig(lastDayTig);
+
+        // Pool context
+        if (stats) {
+          document.getElementById("ctx-members").textContent = stats.active_members;
+          document.getElementById("ctx-nonces").textContent  = fmtNum(stats.nonces_last_24h);
+          document.getElementById("ctx-batches").textContent = fmtNum(stats.batches_last_24h);
+          document.getElementById("ctx-fee").textContent     = stats.pool_fee_pct + "%";
+          if (stats.last_distribution) {
+            document.getElementById("ctx-coinbase").textContent = timeAgo(stats.last_distribution.submitted_at);
+          }
+        }
+
+        // Recent activity mini-feed (last 5)
+        const actEl = document.getElementById("activity-list");
+        if (!data.recent_contributions.length) {
+          actEl.innerHTML = '<div class="loading">No activity yet</div>';
+        } else {
+          actEl.innerHTML = data.recent_contributions.slice(0, 5).map(c => `
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+              <span style="color:var(--muted);">${timeAgo(c.snapshot_end_ms)}</span>
+              <span><strong>${fmtNum(c.nonces_computed)}</strong> nonces &nbsp;·&nbsp; ${c.batches_completed} batch${c.batches_completed !== 1 ? 'es' : ''}</span>
+            </div>
+          `).join("");
+        }
+
+        // Algorithm breakdown table
+        const algoBody = document.getElementById("algo-body");
+        if (!data.algo_stats || !data.algo_stats.length) {
+          algoBody.innerHTML = '<tr><td colspan="4" class="loading">No algorithm data yet</td></tr>';
+        } else {
+          algoBody.innerHTML = data.algo_stats.map(a => `
+            <tr>
+              <td>${a.challenge}${a.in_progress ? ' <span style="font-size:11px;background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3);border-radius:4px;padding:1px 6px;vertical-align:middle;">computing</span>' : ''}</td>
+              <td class="mono" style="font-size:12px;">${a.algorithm}</td>
+              <td>${fmtNum(a.completed_batches)} / ${fmtNum(a.batches)}</td>
+              <td>${fmtNum(a.nonces)}</td>
+            </tr>
+          `).join("");
+        }
+
+        // Contribution history table
+        const tbody = document.getElementById("contrib-body");
+        tbody.innerHTML = "";
+        if (!data.recent_contributions.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="loading">No contributions recorded yet — is your slave running?</td></tr>';
+        } else {
+          for (const c of data.recent_contributions) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td>${new Date(c.snapshot_end_ms).toLocaleString()}</td>
+              <td>${fmtNum(c.nonces_computed)}</td>
+              <td>${c.batches_completed}</td>
+              <td>${(c.share_fraction * 100).toFixed(2)}%</td>
+            `;
+            tbody.appendChild(tr);
+          }
+        }
+
+        block.classList.remove("hidden");
+      } catch (err) {
+        errEl.textContent = "Network error — is the pool online?";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function startAutoRefresh(wallet) {
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => doLookup(wallet), REFRESH_MS);
+    }
+
+    function inferSlaveType(slave) {
+      const explicit = (slave.worker_type || "").toLowerCase();
+      if (explicit === "cpu" || explicit === "gpu") return explicit;
+      return (slave.slave_name || "").startsWith("pool-gpu-") ? "gpu" : "cpu";
+    }
+
+    function dashboardSlaves(slaves) {
+      return slaves || [];
+    }
+
+    function shortSlaveName(slave) {
+      const name = slave.slave_name || "";
+      if (slave.machine_index) return slave.machine_index;
+      return name.replace(/^pool-(cpu|gpu)-/, "");
+    }
+
+    function appendTigCell(row, value, title) {
+      const el = document.createElement("div");
+      el.className = "mono";
+      el.textContent = fmtTig(value);
+      el.title = title || "";
+      el.style.cssText = "justify-self:end;font-weight:700;color:var(--cyan);";
+      row.appendChild(el);
+    }
+
+    function renderSlaves(data) {
+      const wanted = (data.wallet_address || "").toLowerCase();
+      const listed = data.slaves && data.slaves.length
+        ? data.slaves
+        : [{ slave_name: data.slave_name, active: data.active, worker_type: data.worker_type }];
+      const raw = dashboardSlaves(listed);
+      const slaves = raw.filter((slave) => {
+        const wallet = (slave.wallet_address || data.wallet_address || "").toLowerCase();
+        return !wanted || !wallet || wallet === wanted;
+      });
+      const enabledCount = slaves.filter(s => s.active).length;
+      const workingCount = slaves.filter(s => slaveRuntimeStatus(s).key === "working").length;
+      const cpuCount = slaves.filter(s => inferSlaveType(s) === "cpu").length;
+      const gpuCount = slaves.filter(s => inferSlaveType(s) === "gpu").length;
+      const fleetCount = slaves.filter(s => s.fleet_id).length;
+
+      document.getElementById("d-slave-count").textContent =
+        `${workingCount} working · ${enabledCount}/${slaves.length} enabled · ${cpuCount} CPU · ${gpuCount} GPU${fleetCount ? ` · ${fleetCount} fleet` : ""}`;
+
+      const list = document.getElementById("d-slaves");
+      const expanded = list.dataset.expanded === "true";
+      const visibleSlaves = expanded ? slaves : slaves.slice(0, SLAVE_PREVIEW_LIMIT);
+      list.innerHTML = "";
+      visibleSlaves.forEach((slave) => {
+        const type = inferSlaveType(slave);
+        const row = document.createElement("div");
+        row.style.cssText = "display:grid;grid-template-columns:54px minmax(0,1fr) 88px 88px 100px 78px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,0.05);font-size:12px;";
+
+        const typeEl = document.createElement("div");
+        typeEl.textContent = type.toUpperCase();
+        typeEl.style.cssText = `font-weight:800;letter-spacing:.6px;color:${type === "gpu" ? "var(--purple)" : "var(--blue)"};`;
+        row.appendChild(typeEl);
+
+        const nameWrap = document.createElement("div");
+        nameWrap.style.cssText = "min-width:0;";
+        const nameEl = document.createElement("div");
+        nameEl.className = "mono";
+        nameEl.title = slave.slave_name || "";
+        nameEl.textContent = shortSlaveName(slave);
+        nameEl.style.cssText = "color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        nameWrap.appendChild(nameEl);
+        if (slave.fleet_id) {
+          const subEl = document.createElement("div");
+          subEl.textContent = "Fleet machine";
+          subEl.style.cssText = "color:var(--muted);font-size:11px;margin-top:1px;";
+          nameWrap.appendChild(subEl);
+        }
+        row.appendChild(nameWrap);
+
+        appendTigCell(row, slave.est_tig_2h != null ? slave.est_tig_2h : slave.est_tig, "Coinbase this machine gained in the last 2 hours, after the delegator share");
+        appendTigCell(row, slave.est_tig_round, "TIG already recorded for this wallet this round, including the subsidy in force when each part was recorded");
+
+        const trustEl = document.createElement("div");
+        const trust = slaveTrustStatus(slave);
+        trustEl.textContent = trust.label;
+        trustEl.title = trust.title;
+        trustEl.style.cssText = `justify-self:end;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;background:${trust.bg};color:${trust.color};border:1px solid ${trust.border};`;
+        row.appendChild(trustEl);
+
+        const statusEl = document.createElement("div");
+        const runtime = slaveRuntimeStatus(slave);
+        statusEl.textContent = runtime.label;
+        statusEl.title = runtime.title;
+        statusEl.style.cssText = `justify-self:end;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;background:${runtime.bg};color:${runtime.color};border:1px solid ${runtime.border};`;
+        row.appendChild(statusEl);
+
+        list.appendChild(row);
+      });
+
+      const total2h = slaves.reduce((sum, slave) => sum + Number(slave.est_tig_2h != null ? slave.est_tig_2h : slave.est_tig || 0), 0);
+      const totalRound = slaves.reduce((sum, slave) => sum + Number(slave.est_tig_round || 0), 0);
+      const totalRow = document.createElement("div");
+      totalRow.style.cssText = "display:grid;grid-template-columns:54px minmax(0,1fr) 88px 88px 100px 78px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(127,247,255,0.35);font-size:12px;font-weight:800;";
+      const totalLabel = document.createElement("div");
+      totalLabel.style.cssText = "grid-column:1 / span 2;color:var(--text);";
+      totalLabel.textContent = `Total · ${slaves.length} machines`;
+      totalRow.appendChild(totalLabel);
+      appendTigCell(totalRow, total2h, "Coinbase your machines gained in the last 2 hours, after the delegator share");
+      appendTigCell(totalRow, totalRound, "TIG already recorded for your wallets this round");
+      list.appendChild(totalRow);
+
+      if (slaves.length > SLAVE_PREVIEW_LIMIT) {
+        const hiddenCount = slaves.length - SLAVE_PREVIEW_LIMIT;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = expanded ? "Show fewer slaves" : `Show all ${slaves.length} slaves (${hiddenCount} more)`;
+        btn.style.cssText = "margin-top:10px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.20);color:var(--blue);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;";
+        btn.addEventListener("click", () => {
+          list.dataset.expanded = expanded ? "false" : "true";
+          renderSlaves(data);
+        });
+        list.appendChild(btn);
+      } else {
+        list.dataset.expanded = "false";
+      }
+    }
+
+    function slaveTrustStatus(slave) {
+      if (slave.preflight_status === "low_spec_override") {
+        return {
+          label: "low-spec",
+          title: "Started with low-spec override; may not count for scaling until proven",
+          bg: "rgba(251,146,60,.10)",
+          color: "var(--orange)",
+          border: "rgba(251,146,60,.24)",
+        };
+      }
+      const state = (slave.trust_state || "probation").toLowerCase();
+      if (state === "trusted" || state === "operator") {
+        return {
+          label: "trusted",
+          title: "Eligible to count toward InnoPool capacity scaling",
+          bg: "rgba(34,211,165,.10)",
+          color: "var(--green)",
+          border: "rgba(34,211,165,.20)",
+        };
+      }
+      if (state === "proven_recent" || slave.capacity_eligible) {
+        return {
+          label: "proven",
+          title: "Recent finishes count toward InnoPool capacity scaling",
+          bg: "rgba(34,211,165,.10)",
+          color: "var(--green)",
+          border: "rgba(34,211,165,.20)",
+        };
+      }
+      return {
+        label: "probation",
+        title: "Can receive limited work, but does not expand pool capacity until proven",
+        bg: "rgba(148,163,184,.08)",
+        color: "var(--muted2)",
+        border: "rgba(148,163,184,.16)",
+      };
+    }
+
+    function slaveRuntimeStatus(slave) {
+      const activeWork = (slave.active_roots || 0) + (slave.active_proofs || 0);
+      if (activeWork > 0) {
+        return {
+          key: "working",
+          label: "working",
+          title: `${activeWork} assigned unfinished batch${activeWork !== 1 ? "es" : ""}`,
+          bg: "rgba(34,211,165,.10)",
+          color: "var(--green)",
+          border: "rgba(34,211,165,.20)",
+        };
+      }
+      const last = Number(slave.last_activity_ms || 0);
+      if (last && Date.now() - last < 10 * 60 * 1000) {
+        return {
+          key: "recent",
+          label: "recent",
+          title: `Last batch activity ${timeAgo(last)}`,
+          bg: "rgba(96,165,250,.09)",
+          color: "var(--blue)",
+          border: "rgba(96,165,250,.20)",
+        };
+      }
+      if (slave.active) {
+        return {
+          key: "enabled",
+          label: "enabled",
+          title: last ? `Registered and enabled, last activity ${timeAgo(last)}` : "Registered and enabled, no batch activity yet",
+          bg: "rgba(148,163,184,.08)",
+          color: "var(--muted2)",
+          border: "rgba(148,163,184,.16)",
+        };
+      }
+      return {
+        key: "disabled",
+        label: "disabled",
+        title: "Disabled in pool registration",
+        bg: "rgba(248,113,113,.09)",
+        color: "var(--red)",
+        border: "rgba(248,113,113,.18)",
+      };
+    }
+
+    document.getElementById("lookup-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const wallet = document.getElementById("lookup-wallet").value.trim();
+      if (!wallet) return;
+      localStorage.setItem(STORAGE_KEY, wallet);
+      await doLookup(wallet);
+      startAutoRefresh(wallet);
+    });
+
+    const params = new URLSearchParams(location.search);
+    const saved  = params.get("wallet") || localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      document.getElementById("lookup-wallet").value = saved;
+      doLookup(saved);
+      startAutoRefresh(saved);
+    }
+
+    loadPoolHealth();
+    setInterval(loadPoolHealth, REFRESH_MS);
+  </script>
+</body>
+</html>
